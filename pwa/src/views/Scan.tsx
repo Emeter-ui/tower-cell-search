@@ -6,6 +6,7 @@ import { CellDetail } from "../components/CellDetail";
 import { exportScanCsv } from "../lib/export";
 import type { CellSample } from "../bridge/types";
 import { loadDemoScan } from "../demo/demoData";
+import { PhoneLockStatus } from "../components/PhoneLock";
 
 export function Scan() {
   const {
@@ -38,6 +39,7 @@ export function Scan() {
   return (
     <div className="space-y-3">
       <FallbackBanner status={bridgeStatus} />
+      <PhoneLockStatus />
       {error && (
         <div className="card border-signal-bad/40 text-signal-bad text-sm">
           {error}

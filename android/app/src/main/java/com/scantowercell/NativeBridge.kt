@@ -30,6 +30,8 @@ class NativeBridge(
 ) {
     private val scanner = CellScanner(app)
     val oduScanner = OduScanner(app)
+    private val phoneLock = PhoneLock(app)
+    private val lockExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val liveRunning = AtomicBoolean(false)
     private var liveTicker: Runnable? = null
@@ -155,6 +157,43 @@ class NativeBridge(
     @JavascriptInterface
     fun oduClearSession() {
         oduScanner.clear()
+    }
+
+    // --- Phone modem cell/band lock (own SIM, needs root) ---
+
+    /**
+     * Async: runs [method] off the WebView thread (su may block on the
+     * superuser prompt) and answers via window.__phoneLockCb(reqId, json).
+     * method: info | checkRoot | lock | unlock | query | openMenu
+     */
+    @JavascriptInterface
+    fun phoneLockCall(reqId: String, method: String, argsJson: String) {
+        lockExecutor.execute {
+            val result = try {
+                val a = JSONObject(argsJson.ifBlank { "{}" })
+                when (method) {
+                    "info" -> phoneLock.info()
+                    "checkRoot" -> phoneLock.checkRoot()
+                    "lock" -> phoneLock.lock(
+                        a.optInt("subId", -1), a.getString("rat"), a.optInt("band", 0),
+                        a.optInt("channel", -1), a.optInt("pci", -1),
+                        a.optBoolean("forceLteOnly", false), a.optString("label", ""),
+                    )
+                    "unlock" -> phoneLock.unlock(a.optInt("subId", -1))
+                    "query" -> phoneLock.query(a.optInt("subId", -1))
+                    "openMenu" -> phoneLock.openEngineeringMenu()
+                    else -> JSONObject().put("ok", false).put("error", "unknown method $method")
+                }
+            } catch (t: Throwable) {
+                JSONObject().put("ok", false).put("error", t.message ?: t.javaClass.simpleName)
+            }
+            mainHandler.post {
+                webView.evaluateJavascript(
+                    "window.__phoneLockCb && window.__phoneLockCb(${JSONObject.quote(reqId)}, ${JSONObject.quote(result.toString())});",
+                    null
+                )
+            }
+        }
     }
 
     fun shutdown() {

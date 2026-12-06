@@ -2,6 +2,11 @@ import type { CellSample } from "../bridge/types";
 import { dlEarfcnToPair, lteBandFromDlEarfcn } from "../lib/earfcn";
 import { nrarfcnToMhz, nrBandsForFreq } from "../lib/nrarfcn";
 import type { CellHistoryEntry } from "../lib/storage";
+import { PhoneLockPanel } from "./PhoneLock";
+
+// Samples from the Airtel ODU use this synthetic subId (see lib/odu.ts);
+// the phone-lock panel only applies to the phone's own SIM.
+const SUB_ODU = 10001;
 
 function fmt(v: unknown, unit?: string) {
   if (v === null || v === undefined || (typeof v === "number" && !isFinite(v)))
@@ -138,6 +143,8 @@ export function CellDetail({
             </>
           )}
         </dl>
+
+        {sample.subId !== SUB_ODU && <PhoneLockPanel sample={sample} />}
 
         <div className="mt-4 text-xs text-ink-mute">
           Tower location unknown — Android does not expose the physical tower

@@ -23,6 +23,8 @@ type RawBridge = {
   oduLogin(url: string, username: string, password: string): string;
   oduScanOnce(): string; // throws by returning {"error":"..."} when not logged in
   oduClearSession(): void;
+  // --- Phone modem lock (async, answers via window.__phoneLockCb) ---
+  phoneLockCall?(reqId: string, method: string, argsJson: string): void;
 };
 
 declare global {
@@ -32,6 +34,7 @@ declare global {
     //   window.__cellLive && window.__cellLive(json)
     __cellLive?: (json: string) => void;
     __cellBridgeEvent?: (eventJson: string) => void;
+    __phoneLockCb?: (reqId: string, json: string) => void;
   }
 }
 
